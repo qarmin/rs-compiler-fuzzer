@@ -347,6 +347,9 @@ fn masked_fold(rng: &mut Rng, items: &mut String, body: &mut String, id: usize) 
     }
 }
 
+/// Off while rust-lang/rust#165528 (interval_search) and #165544 (masked_fold) are open: they only rediscover those bugs.
+const OPEN_BUG_PATTERNS: bool = false;
+
 pub fn generate(rng: &mut Rng) -> String {
     let mut items = String::new();
     let mut body = String::new();
@@ -354,8 +357,8 @@ pub fn generate(rng: &mut Rng) -> String {
         match rng.below(10) {
             0..=3 => wide_chain(rng, &mut items, &mut body, id),
             4..=5 => ptr_chain(rng, &mut items, &mut body, id),
-            6 => interval_search(rng, &mut items, &mut body, id),
-            7 => masked_fold(rng, &mut items, &mut body, id),
+            6 if OPEN_BUG_PATTERNS => interval_search(rng, &mut items, &mut body, id),
+            7 if OPEN_BUG_PATTERNS => masked_fold(rng, &mut items, &mut body, id),
             _ => range_zip(rng, &mut items, &mut body, id),
         }
     }

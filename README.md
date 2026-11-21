@@ -53,7 +53,7 @@ The tool does not search upstream for duplicates (that could hide real, differen
 - `retriage.yml`: continues findings with open steps, verifies stored reproducers on the newest nightly and moves fixed ones to `old_findings/`.
 - `miri.yml`, `import.yml`: Miri over generated programs, and import of hand-made reproducers (`todo.zip` in the `Nightly` release: `NAME.rs` + `NAME.txt` with the rustc command line).
 - Storage is one asset: the `Nightly` release holds `findings.zip` (`INDEX.md` + `findings/<strategy>__<config>__<hash>/`), updated by `tools/release_sync.sh` with optimistic concurrency.
-- Findings are sorted into `findings/` (new), `known/` (matches `known-bugs.txt` or a `// known-bug:` marker), `triaged/` (understood, not reported) and `generator-bugs/`.
+- Findings are sorted into `findings/` (new), `known/` (matches `known-bugs.txt` or a `// known-bug:` marker), `triaged/` (understood, not reported) and `generator-bugs/`. All of them except `generator-bugs/` are stored, triaged and deduplicated in the package like any other finding (class `known`/`triaged`/`new` is only a label in `finding.json`); a known one is not counted towards the exit code.
 
 Each finding directory also has `STATUS.md` (checklist), `status.cfg` and `finding.json` (machine readable).
 

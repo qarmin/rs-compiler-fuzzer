@@ -199,7 +199,7 @@ jobs:
           TOOLCHAIN: ${{ matrix.toolchain }}
         run: |
           adds=""
-          for d in fuzz-out/findings fuzz-out/triaged; do [ -d "$d" ] && adds="$adds $d"; done
+          for d in fuzz-out/findings fuzz-out/triaged fuzz-out/known; do [ -d "$d" ] && adds="$adds $d"; done
           if [ -z "$adds" ]; then echo "nothing to store"; exit 0; fi
           export BIN=$PWD/target/release/rs-compiler-fuzzer KEYS_FILE=$PWD/stored-keys-raw.txt ADD_DIRS="$adds"
           tools/release_sync.sh tools/store_mutator.sh
@@ -216,7 +216,7 @@ jobs:
           shopt -s nullglob
           export BIN=$PWD/target/release/rs-compiler-fuzzer KEYS_FILE=$PWD/stored-keys.txt
           end=$((SECONDS + 60 * 60)); n=0
-          for d in fuzz-out/findings/*/ fuzz-out/triaged/*/; do
+          for d in fuzz-out/findings/*/ fuzz-out/triaged/*/ fuzz-out/known/*/; do
             d=${d%/}
             left=$((end - SECONDS))
             { [ $n -ge 12 ] || [ $left -lt 900 ]; } && { echo "stopping triage (n=$n, ${left}s left); retriage.yml continues with the rest"; break; }
@@ -230,8 +230,8 @@ jobs:
         if: always()
         run: |
           shopt -s nullglob
-          for d in fuzz-out/findings/*/ fuzz-out/triaged/*/; do
-            echo "::group::NEW/TRIAGED $d"
+          for d in fuzz-out/findings/*/ fuzz-out/triaged/*/ fuzz-out/known/*/; do
+            echo "::group::FINDING $d"
             cat "$d/STATUS.md" 2>/dev/null | head -c 6000; echo
             head -c 5000 "$d/report.md"
             [ -f "$d/LLVM_ISSUE.md" ] && { echo "----- LLVM_ISSUE.md (first lines) -----"; head -c 3000 "$d/LLVM_ISSUE.md"; echo; }

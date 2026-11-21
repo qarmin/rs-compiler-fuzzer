@@ -129,7 +129,7 @@ jobs:
             k=$(sed -n 's/^RETRIAGED //p' one.txt | head -n1)
             [ -z "$k" ] && { echo "nothing (more) that fits into the time left in this shard"; break; }
             rm -rf upd && mkdir -p "upd/$k" && cp -r "pkg/findings/$k/." "upd/$k/"
-            ADD_DIRS="upd" tools/release_sync.sh tools/store_mutator.sh
+            ADD_DIRS="upd" tools/release_sync.sh tools/store_mutator.sh || echo "::warning::could not store $k, the next run redoes it"
             echo "$k" >> retriaged-keys.txt; n=$((n + 1))
           done
           echo "re-triaged in this shard: $n" >> "$GITHUB_STEP_SUMMARY"

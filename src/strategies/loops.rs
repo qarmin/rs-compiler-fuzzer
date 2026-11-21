@@ -215,6 +215,9 @@ fn iter_chain(rng: &mut Rng, body: &mut String) {
     w!(body, "        }}");
 }
 
+/// Off while rust-lang/rust#164295 is open: it fired in nearly every round and hid everything else.
+const AT_LOOP_ENABLED: bool = false;
+
 /// `buf[at..]` after a loop that advances `at` (cf. rust-lang/rust#164295).
 fn at_loop(rng: &mut Rng, items: &mut String, body: &mut String, id: usize) {
     let acc_step = *rng.pick(&[
@@ -479,7 +482,7 @@ pub fn generate(rng: &mut Rng) -> String {
         match rng.below(12) {
             10 | 11 => score_loop(rng, &mut items, &mut body, id),
             0..=3 => iter_chain(rng, &mut body),
-            4 | 5 => at_loop(rng, &mut items, &mut body, id),
+            4 | 5 if AT_LOOP_ENABLED => at_loop(rng, &mut items, &mut body, id),
             6 | 7 => nested_checked(rng, &mut items, &mut body, id),
             8 => vec_ops(rng, &mut body),
             _ => array_kernel(rng, &mut items, &mut body, id),

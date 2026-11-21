@@ -20,7 +20,7 @@ REPO=${GITHUB_REPOSITORY:?}
 TAG=${RELEASE:-Nightly}
 NAME=${ASSET:-findings.zip}   # ASSET=todo.zip: the same dance for the list of things to import
 BIN=${BIN:-./target/release/rs-compiler-fuzzer}
-ATTEMPTS=${ATTEMPTS:-8}
+ATTEMPTS=${ATTEMPTS:-20}
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 
 asset_id() { # id of the asset called $1 (empty when missing)
@@ -45,9 +45,20 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
   echo "release_sync: attempt $attempt/$ATTEMPTS"
   rm -rf "$WORK/pkg" "$WORK/check"; mkdir -p "$WORK/pkg"
   start_id=$(asset_id "$NAME")
+  # a writer between "delete the old asset" and "rename the new one" makes the asset look missing: starting from an empty package would overwrite everything
+  for _ in 1 2 3; do
+    [ -n "$start_id" ] && break
+    sleep 5; start_id=$(asset_id "$NAME")
+  done
   if ! fetch "$start_id" "$WORK/pkg"; then echo "release_sync: download failed"; sleep $((attempt * 3)); continue; fi
   PKG="$WORK/pkg" bash -c "$MUTATOR" _ || { echo "release_sync: mutator failed"; exit 1; }
   pack_zip "$WORK/pkg" "$WORK/new.zip"
+  if [ -n "$start_id" ] && cmp -s "$WORK/dl.zip" "$WORK/new.zip"; then
+    if [ -z "${KEYS_FILE:-}" ] || [ ! -s "${KEYS_FILE:-/dev/null}" ] || "$BIN" pack --pkg "$WORK/pkg" --contains "$KEYS_FILE"; then
+      echo "release_sync: nothing to store, $NAME is unchanged (asset $start_id)"
+      exit 0
+    fi
+  fi
   tmp="$NAME.${GITHUB_RUN_ID:-0}.$$.tmp"
   cp "$WORK/new.zip" "$WORK/$tmp"
   gh release upload "$TAG" "$WORK/$tmp" --repo "$REPO" --clobber >/dev/null || { echo "release_sync: upload failed"; sleep $((attempt * 3)); continue; }
@@ -56,7 +67,7 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
   if [ "$now_id" != "$start_id" ]; then
     echo "release_sync: $NAME changed meanwhile ($start_id -> $now_id), retrying"
     [ -n "$tmp_id" ] && gh api -X DELETE "repos/$REPO/releases/assets/$tmp_id" >/dev/null 2>&1
-    sleep $(( (RANDOM % 7) + attempt * 2 ))
+    sleep $(( (RANDOM % 10) + attempt * 3 ))
     continue
   fi
   [ -n "$now_id" ] && gh api -X DELETE "repos/$REPO/releases/assets/$now_id" >/dev/null 2>&1
@@ -69,7 +80,7 @@ for attempt in $(seq 1 "$ATTEMPTS"); do
     exit 0
   fi
   echo "release_sync: verification failed (someone overwrote us?), retrying"
-  sleep $(( (RANDOM % 7) + attempt * 2 ))
+  sleep $(( (RANDOM % 10) + attempt * 3 ))
 done
 echo "release_sync: giving up after $ATTEMPTS attempts"
 exit 1

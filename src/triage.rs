@@ -1643,7 +1643,11 @@ pub fn triage(o: &TriageOpts, dir: &Path) -> Result<String, String> {
     } else {
         None
     };
-    let cul_reused = cur("pass_bisect") && dir.join("culprit.txt").exists();
+    // the pass number depends on the nightly: a repeated llvm_issue needs a bisection of the same day, else it reports "outdated" forever
+    let bisect_fresh_enough = cur("llvm_issue")
+        || !std::fs::read_to_string(dir.join("culprit.txt")).is_ok_and(|t| t.starts_with("kind=llvm"))
+        || steps::get(&old, "pass_bisect").is_some_and(|s| s.date == date);
+    let cul_reused = cur("pass_bisect") && bisect_fresh_enough && dir.join("culprit.txt").exists();
     let culprit: Option<Culprit> = if cul_reused {
         Some(culprit_from_text(
             &std::fs::read_to_string(dir.join("culprit.txt")).unwrap_or_default(),
