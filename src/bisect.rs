@@ -603,6 +603,7 @@ fn pr_search(
             run: Duration::from_secs(20),
         },
         work: dir.clone(),
+        clean_exit: false,
         cache: Default::default(),
     };
     let (cfg, script, file) = (

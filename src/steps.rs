@@ -25,7 +25,7 @@ pub struct Step {
 /// Version of the minimiser: bump it when a pass is added or improved. The step `minimized` is then open again and the
 /// convergence count starts from zero (the next runs continue from the previous result).
 /// 2: `print!` is turned back into `println!` at the end; 7: the minimisation is split into one step per time mark
-pub const REDUCE_VERSION: u32 = 7;
+pub const REDUCE_VERSION: u32 = 8;
 
 /// Every step is one atomic result: done, not applicable, or still to do (no partial results are recorded).
 /// 5: the steps were split up (one result per channel, per kind of flag, per kind of level) and every version raised.

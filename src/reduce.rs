@@ -29,6 +29,9 @@ pub struct Interest {
     pub crash_sig: Option<String>,
     pub limits: Limits,
     pub work: PathBuf,
+    /// The reference run must exit with 0: the reducer must not turn a clean program into one that panics (stubbed bodies,
+    /// `RefCell` double borrows), which Miri then rejects.
+    pub clean_exit: bool,
     /// results by hash of the candidate text: the passes regenerate many identical candidates
     pub cache: Arc<Mutex<HashMap<u64, bool>>>,
 }
@@ -140,7 +143,9 @@ impl Interest {
         if let Outcome::CompileFail(e) = &first {
             rs_minimizer::control::note_invalid(e);
         }
-        let interesting = if !matches!(first, Outcome::Ran { .. }) {
+        let interesting = if !matches!(first, Outcome::Ran { .. })
+            || (self.clean_exit && !matches!(first, Outcome::Ran { code: Some(0), .. }))
+        {
             false
         } else {
             let second = run(&self.b);
@@ -161,7 +166,7 @@ impl Interest {
     /// Serialise for the `interesting` subcommand (the check as a command line, for scripts).
     pub fn to_cfg(&self) -> String {
         format!(
-            "rustc={}\na_name={}\na_flags={}\nb_name={}\nb_flags={}\nsig={}\ncompile={}\nrun={}\nwork={}\n",
+            "rustc={}\na_name={}\na_flags={}\nb_name={}\nb_flags={}\nsig={}\ncompile={}\nrun={}\nwork={}\nclean={}\n",
             self.rustc.join(" "),
             self.a.name,
             self.a.flags.join(" "),
@@ -170,7 +175,8 @@ impl Interest {
             self.crash_sig.clone().unwrap_or_default(),
             self.limits.compile.as_secs(),
             self.limits.run.as_secs(),
-            self.work.display()
+            self.work.display(),
+            self.clean_exit as u8
         )
     }
 
@@ -189,6 +195,7 @@ impl Interest {
                 run: Duration::from_secs(g("run").parse().unwrap_or(10)),
             },
             work: PathBuf::from(g("work")),
+            clean_exit: g("clean") == "1",
             cache: Arc::new(Mutex::new(HashMap::new())),
         }
     }

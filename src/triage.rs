@@ -1190,8 +1190,15 @@ pub fn triage(o: &TriageOpts, dir: &Path) -> Result<String, String> {
                         run: Duration::from_secs(10),
                     },
                     work: o.work.clone(),
+                    clean_exit: false,
                     cache: Default::default(),
                 };
+                let mut strict = it.clone();
+                strict.clean_exit = true;
+                strict.cache = Default::default();
+                if strict.check(&case) {
+                    it.clean_exit = true;
+                }
                 // a finding that is triaged again continues from its earlier (already small) result when that still shows the bug
                 let start_src = match &prev_reduced {
                     Some(prev) if it.check(prev) => {
