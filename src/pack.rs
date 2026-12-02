@@ -629,7 +629,7 @@ pub fn write_index(pkg: &Path) {
     let table = |s: &mut String, set: &[(String, Cfg)]| {
         let _ = writeln!(
             s,
-            "| steps done | open steps | finding | same bug | target | kind | error type | first bad rustc | regressing commit | reduced lines | fixed in llvm trunk | minimisation | seen | last seen |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
+            "| steps done | open steps | finding | same bug | target | kind | error type | first bad rustc | regressing commit | reduced lines | fixed in llvm trunk | minimisation | first seen | last seen |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"
         );
         for (k, c) in set {
             let mut c2 = c.clone();
@@ -646,7 +646,7 @@ pub fn write_index(pkg: &Path) {
             };
             let _ = writeln!(
                 s,
-                "| {done}/{total} | {} | `{k}` | {} | {} | {} | {} | {} | {} | {} | {} | {} | {}x | {} |",
+                "| {done}/{total} | {} | `{k}` | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
                 next.replace('|', "/"),
                 groups.iter().find(|(r, _)| r == k).map_or("-".to_string(), |(_, m)| format!("+{}", m.len())),
                 target_of(c),
@@ -657,7 +657,7 @@ pub fn write_index(pkg: &Path) {
                 g("reduced_lines"),
                 fixed_on_llvm_trunk(&c2),
                 g("min_status"),
-                g("times_seen"),
+                g("first_seen"),
                 g("last_seen")
             );
         }

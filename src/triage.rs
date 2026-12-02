@@ -2880,10 +2880,10 @@ pub fn stale_findings(
                 .unwrap_or(false)
                 || (needs_miri && !crate::miri::available())
                 || skip.contains(&name);
-            if done || steps::has_failure(&st) {
+            if done {
                 return None;
             }
-            let open = steps::open_steps(&st, &today);
+            let open = steps::workable_ids(&st, &today);
             if open.is_empty() || left_secs.is_some_and(|l| !steps::any_open_fits(&st, &today, l)) {
                 return None;
             }

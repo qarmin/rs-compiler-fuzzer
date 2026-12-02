@@ -260,9 +260,17 @@ pub fn fits(id: &str, left_secs: u64) -> bool {
     left_secs >= step(id).max_secs
 }
 
-/// Is any open step small enough to be started with `left_secs` left?
-pub fn any_open_fits(st: &Cfg, today: &str, left_secs: u64) -> bool {
+/// Open steps a job can still make progress on: a `failed` verdict waits for a human and must not hide the other steps.
+pub fn workable_ids(st: &Cfg, today: &str) -> Vec<&'static str> {
     open_ids(st, today)
+        .into_iter()
+        .filter(|id| !matches!(get(st, id), Some(x) if x.status == "failed"))
+        .collect()
+}
+
+/// Is any workable open step small enough to be started with `left_secs` left?
+pub fn any_open_fits(st: &Cfg, today: &str, left_secs: u64) -> bool {
+    workable_ids(st, today)
         .into_iter()
         .any(|id| fits(id, left_secs))
 }
@@ -442,13 +450,6 @@ pub fn open_steps(st: &Cfg, today: &str) -> Vec<(&'static str, String)> {
             (s.title, why)
         })
         .collect()
-}
-
-/// A finding that failed a step for good (e.g. it reports undefined behaviour) is not worth more work.
-pub fn has_failure(st: &Cfg) -> bool {
-    STEPS
-        .iter()
-        .any(|s| matches!(get(st, s.id), Some(x) if x.status == "failed"))
 }
 
 /// Markdown checklist for `STATUS.md` / the report.
@@ -694,7 +695,9 @@ mod tests {
         let st = cfg_with("minimized", "todo", "", "2026-10-01");
         assert!(!is_complete("minimized", &st, "", "2026-10-02"));
         let failed = cfg_with("ub_check", "failed", "aaa", "2026-10-01");
-        assert!(has_failure(&failed) && !is_complete("ub_check", &failed, "aaa", "2026-10-02"));
+        assert!(!is_complete("ub_check", &failed, "aaa", "2026-10-02"));
+        assert!(!workable_ids(&failed, "2026-10-02").contains(&"ub_check"));
+        assert!(workable_ids(&failed, "2026-10-02").contains(&"minimized"));
         let up = cfg_with("llvm_issue", "done", "aaa", "2026-10-01");
         assert!(is_complete("llvm_issue", &up, "aaa", "2026-10-10"));
         assert!(
